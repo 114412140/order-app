@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>班級午餐訂餐系統</title>
+
+    <style>
+        body {
+            font-family: Arial, "Microsoft JhengHei", sans-serif;
+            max-width: 700px;
+            margin: 30px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+
+        h1, h2 {
+            color: #333;
+        }
+
+        .box {
+            background: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 8px;
+            text-align: center;
+        }
+
+        th {
+            background-color: #eee;
+        }
+
+        input, button {
+            padding: 8px;
+            margin: 5px;
+            font-size: 16px;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        #message {
+            font-weight: bold;
+        }
+
+        .total {
+            font-size: 20px;
+            font-weight: bold;
+            color: #d35400;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>班級午餐訂餐系統</h1>
+
+    <!-- 菜單 -->
+    <div class="box">
+        <h2>今日菜單</h2>
+
+        <table>
+            <tr>
+                <th>餐點編號</th>
+                <th>餐點名稱</th>
+                <th>價格</th>
+            </tr>
+
+            <tr>
+                <td>1</td>
+                <td>排骨便當</td>
+                <td>80 元</td>
+            </tr>
+
+            <tr>
+                <td>2</td>
+                <td>雞腿便當</td>
+                <td>85 元</td>
+            </tr>
+
+            <tr>
+                <td>3</td>
+                <td>素食便當</td>
+                <td>70 元</td>
+            </tr>
+
+            <tr>
+                <td>4</td>
+                <td>滷肉飯</td>
+                <td>55 元</td>
+            </tr>
+
+            <tr>
+                <td>5</td>
+                <td>貢丸湯</td>
+                <td>20 元</td>
+            </tr>
+        </table>
+    </div>
+
+
+    <!-- 訂餐登記 -->
+    <div class="box">
+        <h2>訂餐登記</h2>
+
+        <label>
+            座號：
+            <input type="number" id="seat" min="0" max="50">
+        </label>
+
+        <label>
+            餐點編號：
+            <input type="number" id="food" min="1" max="5">
+        </label>
+
+        <button onclick="addOrder()">登記訂餐</button>
+
+        <p id="message"></p>
+
+        <p>
+            目前訂餐筆數：
+            <span id="orderCount">0</span>
+        </p>
+    </div>
+
+
+    <!-- 訂單紀錄 -->
+    <div class="box">
+        <h2>訂單紀錄</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>座號</th>
+                    <th>餐點</th>
+                    <th>價格</th>
+                </tr>
+            </thead>
+
+            <tbody id="orderList">
+            </tbody>
+        </table>
+    </div>
+
+
+    <!-- 結算報表 -->
+    <div class="box">
+        <h2>結算報表</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>餐點名稱</th>
+                    <th>單價</th>
+                    <th>訂購數量</th>
+                    <th>小計</th>
+                </tr>
+            </thead>
+
+            <tbody id="report">
+            </tbody>
+        </table>
+
+        <p class="total">
+            全班總金額：
+            <span id="totalMoney">0</span> 元
+        </p>
+
+        <p class="total">
+            總訂餐筆數：
+            <span id="totalOrders">0</span> 筆
+        </p>
+    </div>
+
+
+    <script>
+
+        // =========================
+        // 菜單資料
+        // =========================
+        const menu = [
+            { name: "排骨便當", price: 80 },
+            { name: "雞腿便當", price: 85 },
+            { name: "素食便當", price: 70 },
+            { name: "滷肉飯", price: 55 },
+            { name: "貢丸湯", price: 20 }
+        ];
+
+
+        // =========================
+        // 訂單紀錄
+        // 同一個座號可以有很多筆訂單
+        // =========================
+        let orders = [];
+
+
+        // 各餐點訂購數量
+        let quantities = [0, 0, 0, 0, 0];
+
+
+        // 總訂餐筆數
+        let totalOrders = 0;
+
+
+        // =========================
+        // 登記訂餐
+        // =========================
+        function addOrder() {
+
+            const seatInput =
+                document.getElementById("seat");
+
+            const foodInput =
+                document.getElementById("food");
+
+            const message =
+                document.getElementById("message");
+
+
+            const seat = Number(seatInput.value);
+            const food = Number(foodInput.value);
+
+
+            // 座號 0 結束
+            if (seat === 0) {
+
+                message.style.color = "green";
+
+                message.textContent =
+                    "已結束訂餐登記。";
+
+                seatInput.value = "";
+                foodInput.value = "";
+
+                return;
+            }
+
+
+            // =========================
+            // 座號驗證
+            // =========================
+            if (!Number.isInteger(seat) ||
+                seat < 1 ||
+                seat > 50) {
+
+                message.style.color = "red";
+
+                message.textContent =
+                    "座號錯誤！請輸入 1～50，或輸入 0 結束。";
+
+                return;
+            }
+
+
+            // =========================
+            // 餐點編號驗證
+            // =========================
+            if (!Number.isInteger(food) ||
+                food < 1 ||
+                food > menu.length) {
+
+                message.style.color = "red";
+
+                message.textContent =
+                    "餐點編號錯誤！請輸入 1～5。";
+
+                return;
+            }
+
+
+            // =========================
+            // 新增訂單
+            // 注意：
+            // 不檢查座號是否已經訂過
+            // 所以同一個座號可以訂很多餐
+            // =========================
+            orders.push({
+                seat: seat,
+                food: food
+            });
+
+
+            // 更新餐點數量
+            quantities[food - 1]++;
+
+            // 更新總訂餐筆數
+            totalOrders++;
+
+
+            // 顯示成功訊息
+            message.style.color = "green";
+
+            message.textContent =
+                `座號 ${seat} 已成功訂購：${menu[food - 1].name}`;
+
+
+            // 清空輸入欄位
+            seatInput.value = "";
+            foodInput.value = "";
+
+
+            // 更新訂單紀錄
+            updateOrderList();
+
+            // 更新結算報表
+            updateReport();
+        }
+
+
+        // =========================
+        // 顯示訂單紀錄
+        // =========================
+        function updateOrderList() {
+
+            const orderList =
+                document.getElementById("orderList");
+
+            orderList.innerHTML = "";
+
+
+            // 按座號排序
+            const sortedOrders =
+                [...orders].sort((a, b) => a.seat - b.seat);
+
+
+            // 顯示所有訂單
+            for (const order of sortedOrders) {
+
+                const food =
+                    menu[order.food - 1];
+
+
+                const row =
+                    document.createElement("tr");
+
+
+                row.innerHTML = `
+                    <td>${order.seat}</td>
+                    <td>${food.name}</td>
+                    <td>${food.price} 元</td>
+                `;
+
+
+                orderList.appendChild(row);
+            }
+        }
+
+
+        // =========================
+        // 更新結算報表
+        // =========================
+        function updateReport() {
+
+            const report =
+                document.getElementById("report");
+
+            report.innerHTML = "";
+
+
+            let totalMoney = 0;
+
+
+            for (let i = 0; i < menu.length; i++) {
+
+                const subtotal =
+                    quantities[i] * menu[i].price;
+
+
+                totalMoney += subtotal;
+
+
+                const row =
+                    document.createElement("tr");
+
+
+                row.innerHTML = `
+                    <td>${menu[i].name}</td>
+                    <td>${menu[i].price} 元</td>
+                    <td>${quantities[i]}</td>
+                    <td>${subtotal} 元</td>
+                `;
+
+
+                report.appendChild(row);
+            }
+
+
+            // 顯示總金額
+            document.getElementById("totalMoney").textContent =
+                totalMoney;
+
+
+            // 顯示總訂餐筆數
+            document.getElementById("totalOrders").textContent =
+                totalOrders;
+
+
+            // 顯示目前訂餐筆數
+            document.getElementById("orderCount").textContent =
+                totalOrders;
+        }
+
+
+        // =========================
+        // 程式開始時先更新畫面
+        // =========================
+        updateOrderList();
+        updateReport();
+
+    </script>
+
+</body>
+</html>
